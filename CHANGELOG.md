@@ -5,10 +5,11 @@ All notable changes to the Ironbees project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.33.0] - 2026-12-02
 
 ### Dependencies
 - **Breaking: the `Microsoft.Extensions.*` 11 line.** Re-pinned `Microsoft.Extensions.AI` 10.11.0 -> 11.0.0, `Microsoft.Extensions.AI.Abstractions` 10.11.0 -> 11.0.0, `Microsoft.Extensions.DependencyInjection.Abstractions` 10.0.14 -> 11.0.0, `Microsoft.Extensions.Logging.Abstractions` 10.0.14 -> 11.0.0, `Microsoft.Extensions.Caching.Memory` 10.0.14 -> 11.0.0. The packages keep their `net10.0` target; on a .NET 10 runtime an app now loads the 11.0 builds of `System.Text.Json`, `System.Diagnostics.DiagnosticSource` and the other packages these depend on, app-local over the runtime's own. Migration: a consumer that pins any of these at 10.x directly gets NU1605 on restore - move those pins to 11.0.0 in the same change.
+- Re-pinned sibling package(s) `IronHive.Abstractions` 0.79.0 -> 0.81.0, `IronHive.Core` 0.79.0 -> 0.81.0, `IronHive.Extensions.AI` 0.79.0 -> 0.81.0, `IronHive.Providers.Anthropic` 0.79.0 -> 0.81.0, `IronHive.Providers.GoogleAI` 0.79.0 -> 0.81.0, `IronHive.Providers.OpenAI` 0.79.0 -> 0.81.0, `IronHive.Providers.OpenAI.Compatible` 0.79.0 -> 0.81.0, `TokenMeter` 0.17.0 -> 0.18.0.
 
 ## [0.32.0] - 2026-11-23
 
