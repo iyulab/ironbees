@@ -32,7 +32,8 @@ public partial class FileSystemAgentLoader : IAgentLoader, IDisposable
     private readonly FileSystemAgentLoaderOptions _options;
     private readonly ILogger<FileSystemAgentLoader>? _logger;
     private readonly ConcurrentDictionary<string, AgentConfig> _configCache = new();
-    private readonly ConcurrentDictionary<string, DateTime> _fileLastModified = new();
+    // The fingerprint of the two files' contents each cached config was parsed from (see ContentFingerprint).
+    private readonly ConcurrentDictionary<string, string> _fileFingerprints = new();
     private FileSystemWatcher? _fileWatcher;
     private readonly List<AgentConfig> _loadedConfigs = new();
     private readonly object _loadLock = new();
@@ -148,7 +149,7 @@ public partial class FileSystemAgentLoader : IAgentLoader, IDisposable
             // Cache the config (if enabled)
             if (_options.EnableCaching)
             {
-                CacheConfig(agentPath, finalConfig);
+                CacheConfig(agentPath, finalConfig, ContentFingerprint.Of(yamlContent, systemPrompt));
             }
 
             return finalConfig;
@@ -271,7 +272,7 @@ public partial class FileSystemAgentLoader : IAgentLoader, IDisposable
     public void ClearCache()
     {
         _configCache.Clear();
-        _fileLastModified.Clear();
+        _fileFingerprints.Clear();
     }
 
     // Private helper methods
@@ -285,39 +286,30 @@ public partial class FileSystemAgentLoader : IAgentLoader, IDisposable
             return false;
         }
 
-        config = cachedConfig;
+        // Compare what the files hold now with what the cached config was parsed from. A write time cannot decide
+        // this: through a link (a mounted ConfigMap swaps a directory link) the time read is the link's own.
+        var current = ContentFingerprint.OfFiles(
+            Path.Combine(agentPath, AgentConfigFileName),
+            Path.Combine(agentPath, SystemPromptFileName));
 
-        // Check if files have been modified
-        var agentYamlPath = Path.Combine(agentPath, AgentConfigFileName);
-        var systemPromptPath = Path.Combine(agentPath, SystemPromptFileName);
-
-        var yamlModified = File.GetLastWriteTimeUtc(agentYamlPath);
-        var promptModified = File.GetLastWriteTimeUtc(systemPromptPath);
-        var latestModified = yamlModified > promptModified ? yamlModified : promptModified;
-
-        if (_fileLastModified.TryGetValue(agentPath, out var cachedModified) &&
-            latestModified <= cachedModified)
+        if (current is not null &&
+            _fileFingerprints.TryGetValue(agentPath, out var cachedFingerprint) &&
+            string.Equals(current, cachedFingerprint, StringComparison.Ordinal))
         {
+            config = cachedConfig;
             return true;
         }
 
-        // Files modified, invalidate cache
+        // Changed or unreadable: drop the entry, and let the load read (or report) the files
         _configCache.TryRemove(agentPath, out _);
-        _fileLastModified.TryRemove(agentPath, out _);
+        _fileFingerprints.TryRemove(agentPath, out _);
         return false;
     }
 
-    private void CacheConfig(string agentPath, AgentConfig config)
+    private void CacheConfig(string agentPath, AgentConfig config, string fingerprint)
     {
-        var agentYamlPath = Path.Combine(agentPath, AgentConfigFileName);
-        var systemPromptPath = Path.Combine(agentPath, SystemPromptFileName);
-
-        var yamlModified = File.GetLastWriteTimeUtc(agentYamlPath);
-        var promptModified = File.GetLastWriteTimeUtc(systemPromptPath);
-        var latestModified = yamlModified > promptModified ? yamlModified : promptModified;
-
         _configCache[agentPath] = config;
-        _fileLastModified[agentPath] = latestModified;
+        _fileFingerprints[agentPath] = fingerprint;
     }
 
     private void StartFileWatcher(string agentsDirectory)
@@ -354,7 +346,7 @@ public partial class FileSystemAgentLoader : IAgentLoader, IDisposable
 
         // Invalidate cache
         _configCache.TryRemove(agentPath, out _);
-        _fileLastModified.TryRemove(agentPath, out _);
+        _fileFingerprints.TryRemove(agentPath, out _);
 
         // Reload config
         try

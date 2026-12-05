@@ -5,6 +5,11 @@ All notable changes to the Ironbees project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **A cached agent or goal definition is read again when its file's content changes, even if its write time does not.** `FileSystemAgentLoader` and `FileSystemGoalLoader` (with `EnableCaching`) used to return the cached parse while `agent.yaml` / `system-prompt.md` / `goal.yaml` kept their last-write time, so a definition mounted through links (a Kubernetes ConfigMap volume, which swaps a directory link) or rewritten with its time preserved kept loading the old version. The cache now compares the files' content with what it parsed; an unchanged file still returns the same cached instance.
+
 ## [0.33.0] - 2026-12-02
 
 ### Dependencies

@@ -33,7 +33,8 @@ public partial class FileSystemGoalLoader : IGoalLoader, IDisposable
     private readonly FileSystemGoalLoaderOptions _options;
     private readonly ILogger<FileSystemGoalLoader>? _logger;
     private readonly ConcurrentDictionary<string, GoalDefinition> _goalCache = new();
-    private readonly ConcurrentDictionary<string, DateTime> _fileLastModified = new();
+    // The fingerprint of the goal.yaml content each cached goal was parsed from (see ContentFingerprint).
+    private readonly ConcurrentDictionary<string, string> _fileFingerprints = new();
     private FileSystemWatcher? _fileWatcher;
 
     public FileSystemGoalLoader()
@@ -161,7 +162,7 @@ public partial class FileSystemGoalLoader : IGoalLoader, IDisposable
             // Cache the goal (if enabled)
             if (_options.EnableCaching)
             {
-                CacheGoal(goalPath, goal);
+                CacheGoal(goalPath, goal, ContentFingerprint.Of(yamlContent));
             }
 
             return goal;
@@ -281,7 +282,7 @@ public partial class FileSystemGoalLoader : IGoalLoader, IDisposable
     public void ClearCache()
     {
         _goalCache.Clear();
-        _fileLastModified.Clear();
+        _fileFingerprints.Clear();
     }
 
     private bool TryGetCachedGoal(string goalPath, out GoalDefinition? goal)
@@ -293,30 +294,28 @@ public partial class FileSystemGoalLoader : IGoalLoader, IDisposable
             return false;
         }
 
-        goal = cachedGoal;
+        // Compare what the file holds now with what the cached goal was parsed from - not its write time, which a
+        // link (a mounted ConfigMap) or a time-keeping rewrite leaves where it was.
+        var current = ContentFingerprint.OfFiles(Path.Combine(goalPath, GoalConfigFileName));
 
-        var goalYamlPath = Path.Combine(goalPath, GoalConfigFileName);
-        var fileModified = File.GetLastWriteTimeUtc(goalYamlPath);
-
-        if (_fileLastModified.TryGetValue(goalPath, out var cachedModified) &&
-            fileModified <= cachedModified)
+        if (current is not null &&
+            _fileFingerprints.TryGetValue(goalPath, out var cachedFingerprint) &&
+            string.Equals(current, cachedFingerprint, StringComparison.Ordinal))
         {
+            goal = cachedGoal;
             return true;
         }
 
-        // File modified, invalidate cache
+        // Changed or unreadable: drop the entry, and let the load read (or report) the file
         _goalCache.TryRemove(goalPath, out _);
-        _fileLastModified.TryRemove(goalPath, out _);
+        _fileFingerprints.TryRemove(goalPath, out _);
         return false;
     }
 
-    private void CacheGoal(string goalPath, GoalDefinition goal)
+    private void CacheGoal(string goalPath, GoalDefinition goal, string fingerprint)
     {
-        var goalYamlPath = Path.Combine(goalPath, GoalConfigFileName);
-        var fileModified = File.GetLastWriteTimeUtc(goalYamlPath);
-
         _goalCache[goalPath] = goal;
-        _fileLastModified[goalPath] = fileModified;
+        _fileFingerprints[goalPath] = fingerprint;
     }
 
     private void StartFileWatcher(string goalsDirectory)
@@ -346,7 +345,7 @@ public partial class FileSystemGoalLoader : IGoalLoader, IDisposable
 
         // Invalidate cache
         _goalCache.TryRemove(goalPath, out _);
-        _fileLastModified.TryRemove(goalPath, out _);
+        _fileFingerprints.TryRemove(goalPath, out _);
 
         // Reload goal
         try

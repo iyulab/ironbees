@@ -173,6 +173,69 @@ model:
     }
 
     [Fact]
+    public async Task LoadConfigAsync_CacheSeesAChangeThatKeepsTheWriteTime()
+    {
+        // A rewrite that leaves the write time where it was (a restore tool, a copy that keeps times) is still a change.
+        var agentPath = CreateTestAgent("same-time", "Original description", "1.0.0", "Original prompt");
+        var yamlPath = Path.Combine(agentPath, "agent.yaml");
+        var promptPath = Path.Combine(agentPath, "system-prompt.md");
+        var loader = new FileSystemAgentLoader(new FileSystemAgentLoaderOptions { EnableCaching = true });
+        var ct = TestContext.Current.CancellationToken;
+
+        await loader.LoadConfigAsync(agentPath, ct);
+        var yamlTime = File.GetLastWriteTimeUtc(yamlPath);
+        var promptTime = File.GetLastWriteTimeUtc(promptPath);
+        CreateAgentYaml(agentPath, "same-time", "Modified description", "1.0.0");
+        File.WriteAllText(promptPath, "Modified prompt");
+        File.SetLastWriteTimeUtc(yamlPath, yamlTime);
+        File.SetLastWriteTimeUtc(promptPath, promptTime);
+
+        var reloaded = await loader.LoadConfigAsync(agentPath, ct);
+
+        Assert.Equal("Modified description", reloaded.Description);
+        Assert.Equal("Modified prompt", reloaded.SystemPrompt);
+    }
+
+    [Fact]
+    public async Task LoadConfigAsync_CacheSeesADefinitionSwappedThroughALink()
+    {
+        // The layout of a Kubernetes ConfigMap volume: the files are links into `..data`, itself a link to a timestamped
+        // directory; an update writes a new directory and swaps `..data`. Neither link's own write time changes.
+        var agentPath = Path.Combine(_testAgentsDir, "projected");
+        Directory.CreateDirectory(agentPath);
+        var first = Path.Combine(agentPath, "..v1");
+        var second = Path.Combine(agentPath, "..v2");
+        Directory.CreateDirectory(first);
+        Directory.CreateDirectory(second);
+        CreateAgentYaml(first, "projected", "First description", "1.0.0");
+        File.WriteAllText(Path.Combine(first, "system-prompt.md"), "First prompt");
+        CreateAgentYaml(second, "projected", "Second description", "1.0.0");
+        File.WriteAllText(Path.Combine(second, "system-prompt.md"), "Second prompt");
+        var data = Path.Combine(agentPath, "..data");
+        try
+        {
+            Directory.CreateSymbolicLink(data, "..v1");
+            File.CreateSymbolicLink(Path.Combine(agentPath, "agent.yaml"), Path.Combine("..data", "agent.yaml"));
+            File.CreateSymbolicLink(Path.Combine(agentPath, "system-prompt.md"), Path.Combine("..data", "system-prompt.md"));
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            Assert.Skip($"This machine does not let the test create symbolic links: {ex.Message}");
+        }
+
+        var loader = new FileSystemAgentLoader(new FileSystemAgentLoaderOptions { EnableCaching = true });
+        var ct = TestContext.Current.CancellationToken;
+        Assert.Equal("First description", (await loader.LoadConfigAsync(agentPath, ct)).Description);
+
+        Directory.Delete(data);
+        Directory.CreateSymbolicLink(data, "..v2");
+        var reloaded = await loader.LoadConfigAsync(agentPath, ct);
+
+        Assert.Equal("Second description", reloaded.Description);
+        Assert.Equal("Second prompt", reloaded.SystemPrompt);
+    }
+
+    [Fact]
     public async Task LoadAllConfigsAsync_WithDuplicateNames_DetectsDuplicates()
     {
         // Arrange

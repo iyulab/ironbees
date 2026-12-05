@@ -169,6 +169,24 @@ tags:
     }
 
     [Fact]
+    public async Task LoadGoalAsync_CacheSeesAChangeThatKeepsTheWriteTime()
+    {
+        var goalPath = CreateTestGoal("same-time");
+        var yamlPath = Path.Combine(goalPath, "goal.yaml");
+        using var loader = new FileSystemGoalLoader(new FileSystemGoalLoaderOptions { EnableCaching = true });
+        var ct = TestContext.Current.CancellationToken;
+
+        await loader.LoadGoalAsync(goalPath, ct);
+        var time = File.GetLastWriteTimeUtc(yamlPath);
+        File.WriteAllText(yamlPath, File.ReadAllText(yamlPath).Replace("A test goal for same-time", "A changed goal", StringComparison.Ordinal));
+        File.SetLastWriteTimeUtc(yamlPath, time);
+
+        var reloaded = await loader.LoadGoalAsync(goalPath, ct);
+
+        Assert.Equal("A changed goal", reloaded.Description);
+    }
+
+    [Fact]
     public async Task LoadAllGoalsAsync_MultipleGoals_LoadsAll()
     {
         // Arrange
