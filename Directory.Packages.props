@@ -5,17 +5,17 @@
   </PropertyGroup>
   <ItemGroup Label="Core Framework Dependencies">
     <!-- Microsoft Extensions Core -->
-    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI" Version="11.1.0" />
+    <PackageVersion Include="Microsoft.Extensions.AI.Abstractions" Version="11.1.0" />
     <!-- Microsoft Extensions DI and Logging -->
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
     <!-- Microsoft Extensions Configuration -->
-    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
     <!-- Security lift: 3.5.3 carries a high-severity advisory (GHSA-v5pm-xwqc-g5wc).
          3.5.5 is the lowest release on the same minor that clears it. -->
     <PackageVersion Include="Microsoft.OpenApi" Version="3.11.1" />
@@ -38,7 +38,7 @@
   </ItemGroup>
   <ItemGroup Label="Development Tools">
     <!-- Utilities -->
-    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
     <!-- This project only calls the plain `new InferenceSession(path)` constructor
          (OnnxEmbeddingProvider.cs), so its ORT floor should track what the other ORT packages in a
          consumer's graph need rather than run ahead of them: NuGet's highest-floor-wins resolution
@@ -47,7 +47,7 @@
     <PackageVersion Include="DotNetEnv" Version="3.2.0" />
     <!-- Resilience and Caching -->
     <PackageVersion Include="Polly" Version="8.9.1" />
-    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Caching.Memory" Version="11.0.1" />
     <!-- Token Counting and Cost Tracking -->
     <PackageVersion Include="TokenMeter" Version="0.18.0" />
   </ItemGroup>
@@ -59,8 +59,8 @@
   <ItemGroup Label="Testing">
     <!-- xUnit v3/MTP native mode: no Microsoft.NET.Test.Sdk needed, coverlet.collector was a dead
          reference (CI never invoked the coverage collector flag) -->
-    <PackageVersion Include="xunit.v3" Version="4.0.3" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageVersion Include="Microsoft.Testing.Extensions.HangDump" Version="2.5.3" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="NSubstitute" Version="6.2.0" />
