@@ -5,12 +5,13 @@ All notable changes to the Ironbees project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.33.3] - 2026-12-22
 
 ### Dependencies
 - **Security: `YamlDotNet` 18.1.1 -> 18.1.2.** A short YAML document could end the process with a stack overflow that no `catch` can stop (GHSA-r5w3-c3gf-w53h).
 - Re-pinned sibling package(s) `IronHive.Abstractions` 0.83.0 -> 0.85.0, `IronHive.Core` 0.83.0 -> 0.85.0, `IronHive.Extensions.AI` 0.83.0 -> 0.85.0, `IronHive.Providers.Anthropic` 0.83.0 -> 0.85.0, `IronHive.Providers.GoogleAI` 0.83.0 -> 0.85.0, `IronHive.Providers.OpenAI` 0.83.0 -> 0.85.0, `IronHive.Providers.OpenAI.Compatible` 0.83.0 -> 0.85.0, `TokenMeter` 0.18.0 -> 0.19.0.
 - Re-pinned sibling package(s) `IronHive.Abstractions` 0.85.0 -> 0.86.0, `IronHive.Core` 0.85.0 -> 0.86.0, `IronHive.Extensions.AI` 0.85.0 -> 0.86.0, `IronHive.Providers.Anthropic` 0.85.0 -> 0.86.0, `IronHive.Providers.GoogleAI` 0.85.0 -> 0.86.0, `IronHive.Providers.OpenAI` 0.85.0 -> 0.86.0, `IronHive.Providers.OpenAI.Compatible` 0.85.0 -> 0.86.0, `TokenMeter` 0.19.0 -> 0.20.0.
+- Re-pinned sibling package(s) `IronHive.Abstractions` 0.86.0 -> 0.86.1, `IronHive.Core` 0.86.0 -> 0.86.1, `IronHive.Extensions.AI` 0.86.0 -> 0.86.1, `IronHive.Providers.Anthropic` 0.86.0 -> 0.86.1, `IronHive.Providers.GoogleAI` 0.86.0 -> 0.86.1, `IronHive.Providers.OpenAI` 0.86.0 -> 0.86.1, `IronHive.Providers.OpenAI.Compatible` 0.86.0 -> 0.86.1.
 
 ## [0.33.2] - 2026-12-10
 
