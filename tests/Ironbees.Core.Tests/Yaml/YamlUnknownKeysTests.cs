@@ -38,6 +38,15 @@ public sealed class YamlUnknownKeysTests : IDisposable
           nested: { whatever: true }
         """;
 
+    [Theory]
+    [InlineData("? &a [*a]\n: 1\n")]
+    [InlineData("&a {? *a : 1}\n")]
+    public void A_document_that_holds_itself_as_a_key_does_not_end_the_process(string yaml)
+    {
+        // YamlDotNet before 18.1.2 ended the process here with a stack overflow (GHSA-r5w3-c3gf-w53h).
+        Assert.Empty(YamlUnknownKeys.Find(yaml, typeof(AgentConfig), CamelCaseNamingConvention.Instance));
+    }
+
     [Fact]
     public void A_file_in_the_types_convention_has_no_findings_and_dictionaries_take_any_key()
     {

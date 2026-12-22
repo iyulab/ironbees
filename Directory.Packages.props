@@ -38,7 +38,7 @@
   </ItemGroup>
   <ItemGroup Label="Development Tools">
     <!-- Utilities -->
-    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
     <!-- This project only calls the plain `new InferenceSession(path)` constructor
          (OnnxEmbeddingProvider.cs), so its ORT floor should track what the other ORT packages in a
          consumer's graph need rather than run ahead of them: NuGet's highest-floor-wins resolution
