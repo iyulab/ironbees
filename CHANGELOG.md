@@ -5,6 +5,12 @@ All notable changes to the Ironbees project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Dependencies
+- Re-pinned sibling package(s) `TokenMeter` 0.20.0 -> 0.21.0.
+- Re-pinned sibling package(s) `IronHive.Abstractions` 0.86.1 -> 0.87.0, `IronHive.Core` 0.86.1 -> 0.87.0, `IronHive.Extensions.AI` 0.86.1 -> 0.87.0, `IronHive.Providers.Anthropic` 0.86.1 -> 0.87.0, `IronHive.Providers.GoogleAI` 0.86.1 -> 0.87.0, `IronHive.Providers.OpenAI` 0.86.1 -> 0.87.0, `IronHive.Providers.OpenAI.Compatible` 0.86.1 -> 0.87.0.
+
 ## [0.33.3] - 2026-12-22
 
 ### Dependencies
