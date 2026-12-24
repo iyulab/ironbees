@@ -167,6 +167,11 @@ it replaces the agent's tools for that call only. Tool execution surfaces on the
 `ToolCallStartChunk`/`ToolCallCompleteChunk` (see the streaming example below); the text-only
 `StreamAsync` surface only sees the resulting answer text, not the intermediate tool calls.
 
+A tool that needs approval (`ITool.RequiresApproval`) is not run: the run ends there and says which calls wait -
+`AgentRunResult.PendingApprovals`, or a `ToolApprovalRequiredChunk` before the `CompletionChunk`. The text-only
+surfaces return what the model wrote so far and log a warning. Ironbees has no approve-and-continue call: ask
+before the run, or give that request a tool that does its own asking.
+
 Tools are resolved by the `Ironbees.Ironhive` adapter.
 
 ## Quick Start

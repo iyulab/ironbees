@@ -46,6 +46,13 @@ public sealed record ToolCallCompleteChunk(
     string? Error = null) : StreamChunk;
 
 /// <summary>
+/// The run stopped because the model asked for tools that need approval; none of the calls of that turn ran.
+/// Sent once, before <see cref="CompletionChunk"/>.
+/// </summary>
+/// <param name="PendingApprovals">The calls that wait for approval.</param>
+public sealed record ToolApprovalRequiredChunk(IReadOnlyList<PendingToolApproval> PendingApprovals) : StreamChunk;
+
+/// <summary>
 /// Token usage information chunk.
 /// </summary>
 public sealed record UsageChunk : StreamChunk

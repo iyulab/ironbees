@@ -111,6 +111,74 @@ public class IronhiveAdapterToolTests
     }
 
     [Fact]
+    public async Task StreamStructuredAsync_ToolNeedsApproval_NamesTheHeldCallBeforeCompletion()
+    {
+        var mockAgent = Substitute.For<IronHiveAgent>();
+        mockAgent
+            .InvokeStreamingAsync(Arg.Any<IEnumerable<Message>>(), Arg.Any<AgentInvokeOptions?>(), Arg.Any<CancellationToken>())
+            .Returns(Stream());
+        var wrapper = new IronhiveAgentWrapper(mockAgent, CreateTestConfig());
+        var adapter = CreateAdapter(Substitute.For<IHiveService>());
+
+        static async IAsyncEnumerable<StreamingMessageResponse> Stream()
+        {
+            yield return new StreamingContentAddedResponse
+            {
+                Index = 0,
+                Content = new ToolMessageContent { Id = "call-1", Name = "search", IsApproved = true },
+            };
+            yield return new StreamingContentDeltaResponse { Index = 0, Delta = new ToolDeltaContent { Input = "{}" } };
+            yield return new StreamingContentAddedResponse
+            {
+                Index = 1,
+                Content = new ToolMessageContent { Id = "call-2", Name = "delete-file", IsApproved = false },
+            };
+            yield return new StreamingContentDeltaResponse { Index = 1, Delta = new ToolDeltaContent { Input = "{\"path\":" } };
+            yield return new StreamingContentDeltaResponse { Index = 1, Delta = new ToolDeltaContent { Input = "\"a.txt\"}" } };
+            await Task.CompletedTask;
+        }
+
+        var chunks = new List<StreamChunk>();
+        await foreach (var chunk in adapter.StreamStructuredAsync(wrapper, "go", cancellationToken: TestContext.Current.CancellationToken))
+        {
+            chunks.Add(chunk);
+        }
+
+        var pending = Assert.Single(Assert.IsType<ToolApprovalRequiredChunk>(chunks[^2]).PendingApprovals);
+        Assert.Equal(new PendingToolApproval("delete-file", "call-2", "{\"path\":\"a.txt\"}"), pending);
+        Assert.IsType<CompletionChunk>(chunks[^1]);
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public async Task RunStructuredAsync_ReportsOnlyCallsThatWaitForApproval(bool approved, int expected)
+    {
+        var mockAgent = Substitute.For<IronHiveAgent>();
+        mockAgent
+            .InvokeAsync(Arg.Any<IEnumerable<Message>>(), Arg.Any<AgentInvokeOptions?>(), Arg.Any<CancellationToken>())
+            .Returns(new MessageResponse
+            {
+                Message = new Message
+                {
+                    Role = MessageRole.Assistant,
+                    Content =
+                    [
+                        new TextMessageContent { Value = "I will delete it." },
+                        new ToolMessageContent { Id = "call-1", Name = "delete-file", Input = "{}", IsApproved = approved },
+                    ],
+                },
+            });
+        var wrapper = new IronhiveAgentWrapper(mockAgent, CreateTestConfig());
+        var adapter = CreateAdapter(Substitute.For<IHiveService>());
+
+        var result = await adapter.RunStructuredAsync(wrapper, "go", cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal("I will delete it.", result.Text);
+        Assert.Equal(expected, result.PendingApprovals?.Count ?? 0);
+    }
+
+    [Fact]
     public async Task StreamStructuredAsync_ToolCallAddedThenCompleted_YieldsStartThenComplete()
     {
         var mockAgent = Substitute.For<IronHiveAgent>();

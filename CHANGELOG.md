@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **A run that stops for a tool approval says so.** The model asked for a tool with `RequiresApproval`, nothing ran, and the result looked like a finished, often empty answer. Now
+  `AgentRunResult.PendingApprovals` lists the waiting calls, the structured stream sends a `ToolApprovalRequiredChunk` before its `CompletionChunk`, and every surface logs a warning.
+
 ### Dependencies
 - Re-pinned sibling package(s) `TokenMeter` 0.20.0 -> 0.21.0.
 - Re-pinned sibling package(s) `IronHive.Abstractions` 0.86.1 -> 0.87.0, `IronHive.Core` 0.86.1 -> 0.87.0, `IronHive.Extensions.AI` 0.86.1 -> 0.87.0, `IronHive.Providers.Anthropic` 0.86.1 -> 0.87.0, `IronHive.Providers.GoogleAI` 0.86.1 -> 0.87.0, `IronHive.Providers.OpenAI` 0.86.1 -> 0.87.0, `IronHive.Providers.OpenAI.Compatible` 0.86.1 -> 0.87.0.

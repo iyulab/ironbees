@@ -186,9 +186,16 @@ public partial class IronhiveAdapter : ILLMFrameworkAdapter
             }
         }
 
+        var pending = PendingApprovals(response.Message?.Content.OfType<ToolMessageContent>() ?? []);
+        if (pending is not null)
+        {
+            LogToolApprovalRequired(_logger, agent.Name, string.Join(", ", pending.Select(p => p.ToolName)));
+        }
+
         return new AgentRunResult
         {
             Text = ExtractText(response),
+            PendingApprovals = pending,
             Suggestions = MapSuggestions(response.Suggestions),
             Usage = response.TokenUsage is { } usage
                 ? new UsageDetails { InputTokenCount = usage.InputTokens, OutputTokenCount = usage.OutputTokens }
@@ -244,6 +251,8 @@ public partial class IronhiveAdapter : ILLMFrameworkAdapter
         }
 
         string? finishReason = null;
+        // The calls held for approval, by content index: their arguments arrive after them, as deltas.
+        var held = new SortedDictionary<int, ToolMessageContent>();
         await foreach (var (chunk, failure) in UntilProviderFailure(
             ironhiveAgent.InvokeStreamingAsync(messages, MapInvokeOptions(options), cancellationToken), cancellationToken))
         {
@@ -269,13 +278,28 @@ public partial class IronhiveAdapter : ILLMFrameworkAdapter
                     // stream consumers receive reasoning alongside text.
                     yield return new ThinkingChunk(thinkingDelta.Data);
                 }
+                else if (delta.Delta is ToolDeltaContent toolDelta && held.TryGetValue(delta.Index, out var heldCall))
+                {
+                    heldCall.Input += toolDelta.Input;
+                }
             }
-            else if (chunk is StreamingContentAddedResponse { Content: ToolMessageContent added })
+            else if (chunk is StreamingContentAddedResponse { Content: ToolMessageContent added, Index: var startedAt })
             {
                 // Arguments are still streaming in at this point (via ToolDeltaContent on
                 // subsequent delta chunks, not surfaced as their own chunk type today) - report
                 // the call starting, not its input.
                 yield return new ToolCallStartChunk(added.Name, added.Id);
+
+                if (!added.IsApproved)
+                {
+                    held[startedAt] = new ToolMessageContent
+                    {
+                        Id = added.Id,
+                        Name = added.Name,
+                        Input = added.Input,
+                        IsApproved = false,
+                    };
+                }
             }
             else if (chunk is StreamingContentCompletedResponse { Content: ToolMessageContent { Output: { } output } completed })
             {
@@ -323,7 +347,23 @@ public partial class IronhiveAdapter : ILLMFrameworkAdapter
             }
         }
 
+        if (PendingApprovals(held.Values) is { } pending)
+        {
+            LogToolApprovalRequired(_logger, agent.Name, string.Join(", ", pending.Select(p => p.ToolName)));
+            yield return new ToolApprovalRequiredChunk(pending);
+        }
+
         yield return new CompletionChunk(FinishReason: finishReason);
+    }
+
+    /// <summary>The calls that wait for approval, or null when there is none.</summary>
+    private static List<PendingToolApproval>? PendingApprovals(IEnumerable<ToolMessageContent> calls)
+    {
+        var pending = calls
+            .Where(call => !call.IsApproved && !call.IsCompleted)
+            .Select(call => new PendingToolApproval(call.Name, call.Id, call.Input))
+            .ToList();
+        return pending.Count > 0 ? pending : null;
     }
 
     /// <summary>
@@ -460,6 +500,9 @@ public partial class IronhiveAdapter : ILLMFrameworkAdapter
 
     [LoggerMessage(Level = LogLevel.Error, Message = "IronHive streaming error: Code={Code}, Message={ErrorMessage}")]
     private static partial void LogIronHiveStreamingError(ILogger logger, string? code, string? errorMessage);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Agent {AgentName} stopped: tool calls need approval and did not run: {ToolNames}")]
+    private static partial void LogToolApprovalRequired(ILogger logger, string agentName, string toolNames);
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Creating orchestrator type {OrchestratorType} with {AgentCount} agents")]
     private static partial void LogCreatingOrchestrator(ILogger logger, Core.Orchestration.OrchestratorType orchestratorType, int agentCount);

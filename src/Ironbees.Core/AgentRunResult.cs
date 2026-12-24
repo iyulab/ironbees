@@ -37,4 +37,19 @@ public record AgentRunResult
     /// partial answer, not a finished one. Null means the adapter does not know.
     /// </summary>
     public bool? TurnLimitReached { get; init; }
+
+    /// <summary>
+    /// Tool calls the model asked for that need approval first. The run ended on them and none of the calls of that
+    /// turn ran, so <see cref="Text"/> is what the model wrote before asking, not a finished answer. Null when the run
+    /// did not stop for an approval.
+    /// </summary>
+    public IReadOnlyList<PendingToolApproval>? PendingApprovals { get; init; }
 }
+
+/// <summary>
+/// A tool call that waits for approval.
+/// </summary>
+/// <param name="ToolName">Name of the tool the model asked for.</param>
+/// <param name="ToolCallId">Identifier of the call.</param>
+/// <param name="Arguments">The call's arguments as the JSON text the model sent.</param>
+public sealed record PendingToolApproval(string ToolName, string ToolCallId, string? Arguments);
