@@ -6,6 +6,7 @@ using IronHive.Abstractions.Messages;
 using IronHive.Abstractions.Messages.Content;
 using IronHive.Abstractions.Tools;
 using IronHive.Core.Tools;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using AgentInvokeOptions = IronHive.Abstractions.Agent.AgentInvokeOptions;
@@ -176,6 +177,32 @@ public class IronhiveAdapterToolTests
 
         Assert.Equal("I will delete it.", result.Text);
         Assert.Equal(expected, result.PendingApprovals?.Count ?? 0);
+    }
+
+    [Fact]
+    public async Task RunStructuredAsync_RequestToolMarkedForApproval_ReachesTheAgentWithItsMark()
+    {
+        AgentInvokeOptions? sent = null;
+        var mockAgent = Substitute.For<IronHiveAgent>();
+        mockAgent
+            .InvokeAsync(Arg.Any<IEnumerable<Message>>(), Arg.Do<AgentInvokeOptions?>(o => sent = o), Arg.Any<CancellationToken>())
+            .Returns(new MessageResponse { Message = new Message { Role = MessageRole.Assistant, Content = [] } });
+        var wrapper = new IronhiveAgentWrapper(mockAgent, CreateTestConfig());
+        var adapter = CreateAdapter(Substitute.For<IHiveService>());
+        var options = new AgentRunOptions
+        {
+            Tools =
+            [
+                new ApprovalRequiredAIFunction(AIFunctionFactory.Create(() => "gone", "delete_file")),
+                AIFunctionFactory.Create(() => "found", "search"),
+            ],
+        };
+
+        await adapter.RunStructuredAsync(wrapper, "go", options: options, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.NotNull(sent?.Tools);
+        Assert.True(sent.Tools.Single(t => t.UniqueName.Contains("delete_file", StringComparison.Ordinal)).RequiresApproval);
+        Assert.False(sent.Tools.Single(t => t.UniqueName.Contains("search", StringComparison.Ordinal)).RequiresApproval);
     }
 
     [Fact]
